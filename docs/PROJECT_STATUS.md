@@ -4,6 +4,8 @@ Last updated: 2026-12-14 by Codex
 
 ## Phase 7 · GitHub Pages and Actions
 
+Both Pages publishing steps now wait for GitHub to list the uploaded artifact. Run 49246335568 confirmed the combined report job still runs after a failed deployment.
+
 The [Automated Testing & Report Pipeline](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/workflows/deploy-and-test.yml) now groups the unit, deployment, Selenium, load and security jobs under one run. Download `AtowIN-All-Reports` for the combined evidence. Android remains available through the manual input. The previous Android build failed before Appium because Metro could not resolve babel-preset-expo. The previous hosted web run passed 104/104 on revision `7465d18`. Local JSON reporting verified with 11/11 unit tests.
 
 - [Public site](https://meghashaymreddyp2380sse-star.github.io/AtowIN/) deployed on the new repository. [Setup and report guide](SETUP.md#phase-7).

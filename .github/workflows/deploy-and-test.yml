@@ -76,6 +76,19 @@ jobs:
         with:
           name: site-${{ github.job }}
           path: web-app/dist
+      - name: Wait for the Pages artifact to appear in the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_ARTIFACT: site-${{ github.job }}
+        run: |
+          for attempt in {1..15}; do
+            sleep 3
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$SITE_ARTIFACT" --jq '.artifacts[].name' | grep -Fxq "$SITE_ARTIFACT"; then
+              exit 0
+            fi
+          done
+          echo "::error::Pages artifact did not become available"
+          exit 1
       - uses: actions/deploy-pages@v4
         with:
           artifact_name: site-${{ github.job }}
@@ -157,6 +170,19 @@ jobs:
         with:
           name: site-${{ github.job }}
           path: web-app/dist
+      - name: Wait for the Pages artifact to appear in the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_ARTIFACT: site-${{ github.job }}
+        run: |
+          for attempt in {1..15}; do
+            sleep 3
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$SITE_ARTIFACT" --jq '.artifacts[].name' | grep -Fxq "$SITE_ARTIFACT"; then
+              exit 0
+            fi
+          done
+          echo "::error::Pages artifact did not become available"
+          exit 1
       - uses: actions/deploy-pages@v4
         with:
           artifact_name: site-${{ github.job }}
@@ -235,7 +261,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v4
         with:
-          pattern: "{unit-results,web-test-results,load-results,security-review,android-results}"
+          pattern: "{unit-results,web-test-results,load-results,security-review,gitleaks-results.sarif,android-results}"
           path: bundle
       - if: always()
         name: Collect results and publish run summary
