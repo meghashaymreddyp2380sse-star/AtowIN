@@ -58,16 +58,20 @@ const routes = [
 let driver, page;
 before(async () => {
   const options = new chrome.Options();
+  if (process.env.CHROME_BINARY)
+    options.setChromeBinaryPath(process.env.CHROME_BINARY);
   if (config.headless)
     options.addArguments(
       "--headless=new",
       "--no-sandbox",
       "--disable-dev-shm-usage",
     );
-  driver = await new Builder()
-    .forBrowser("chrome")
-    .setChromeOptions(options)
-    .build();
+  const builder = new Builder().forBrowser("chrome").setChromeOptions(options);
+  if (process.env.CHROMEDRIVER)
+    builder.setChromeService(
+      new chrome.ServiceBuilder(process.env.CHROMEDRIVER),
+    );
+  driver = await builder.build();
   page = new LandingPage(driver, config.baseUrl);
 });
 afterEach(async function () {

@@ -2,7 +2,12 @@
 
 Last updated: 2026-12-14 by Codex
 
-Phase 7 verification in progress on `meghashaymreddyp2380sse-star/AtowIN`. Pages is configured for Actions. New suites cover live signed-out desktop and phone routes, Android startup and service selection, and an isolated 100 VU PostgREST pricing baseline. Check Actions for run evidence.
+## Phase 7 · GitHub Pages and Actions
+
+- [Public site](https://meghashaymreddyp2380sse-star.github.io/AtowIN/) deployed on the new repository. [Setup and report guide](SETUP.md#phase-7).
+- Revision `fd90183` returned HTTP 200. Local headless Selenium against Pages passed 104/104 signed-out desktop and phone cases. Verified 104 workbook rows and 104 screenshot links. The first hosted Selenium run had a Chrome 158 / driver 159 mismatch. The workflow now selects the installed browser and driver explicitly.
+- [Build and unit job](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/runs/49242753393) passed, including 9 web and 2 shared tests. [Pricing baseline](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/runs/49242753194) passed 29,700/29,700 reads in an isolated container network at 100 VUs for 60 seconds. Mean 1.91 ms, p95 4.4 ms, 494.03 requests/s. These figures cover the seeded pricing query only.
+- [Current Actions results](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/workflows/deploy-and-test.yml) and [Android report](https://meghashaymreddyp2380sse-star.github.io/AtowIN/reports/latest/execution-report.html) show the execution status. The mobile tests cover startup and service choices only. Authenticated dispatch, booking and credit settlement remain outside this suite.
 
 Prepared the public source handoff for `meghashaymreddyp2380sse-star/AtowIN`. The snapshot includes the web and mobile projects, shared code, backend, tests, workflows and documentation. Local credentials, generated builds and review archives are excluded. Deployment and app testing are separate from this handoff.
 

@@ -85,11 +85,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: steps.live.outputs.ready == 'true'
         uses: browser-actions/setup-chrome@v2
+        id: chrome
         with: { install-chromedriver: true }
       - if: steps.live.outputs.ready == 'true'
         shell: bash
+        env:
+          CHROME_BINARY: ${{ steps.chrome.outputs.chrome-path }}
+          CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
         run: |
           node reporting/run.js web init
+          "$CHROME_BINARY" --version
+          "$CHROMEDRIVER" --version
           HEADLESS=true pnpm --filter @atowin/web-e2e test 2>&1 | tee 'Test Results/Logs/selenium.log'
       - if: always() && steps.live.outputs.ready == 'true'
         run: node reporting/run.js web ${{ job.status }}
