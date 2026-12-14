@@ -4,6 +4,8 @@ Last updated: 2026-12-14 by Codex
 
 ## Phase 7 · GitHub Pages and Actions
 
+The [Automated Testing & Report Pipeline](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/workflows/deploy-and-test.yml) now groups the unit, deployment, Selenium, load and security jobs under one run. Download `AtowIN-All-Reports` for the combined evidence. Android remains available through the manual input. The previous Android build failed before Appium because Metro could not resolve babel-preset-expo. The previous hosted web run passed 104/104 on revision `7465d18`. Local JSON reporting verified with 11/11 unit tests.
+
 - [Public site](https://meghashaymreddyp2380sse-star.github.io/AtowIN/) deployed on the new repository. [Setup and report guide](SETUP.md#phase-7).
 - Revision `fd90183` returned HTTP 200. Local headless Selenium against Pages passed 104/104 signed-out desktop and phone cases. Verified 104 workbook rows and 104 screenshot links. The first hosted Selenium run had a Chrome 158 / driver 159 mismatch. The workflow now selects the installed browser and driver explicitly.
 - [Build and unit job](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/runs/49242753393) passed, including 9 web and 2 shared tests. [Pricing baseline](https://github.com/meghashaymreddyp2380sse-star/AtowIN/actions/runs/49242753194) passed 29,700/29,700 reads in an isolated container network at 100 VUs for 60 seconds. Mean 1.91 ms, p95 4.4 ms, 494.03 requests/s. These figures cover the seeded pricing query only.

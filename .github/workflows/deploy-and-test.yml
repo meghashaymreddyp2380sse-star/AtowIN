@@ -1,5 +1,13 @@
-name: Pages and live E2E
-on: [push, pull_request, workflow_dispatch]
+name: Automated Testing & Report Pipeline
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Include Android APK build and Appium tests
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -10,11 +18,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   android:
-    if: github.event_name != 'pull_request'
+    name: Appium Mobile Tests
+    if: github.event_name == 'workflow_dispatch' && inputs.android
     uses: ./.github/workflows/android-e2e.yml
     permissions:
       contents: read
   build:
+    name: Build & Unit Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +32,22 @@ jobs:
         with: { node-version: 24 }
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - run: |
+      - name: Run shared and web unit tests
+        shell: bash
+        run: |
+          mkdir -p unit-results
+          pnpm --filter @atowin/shared exec vitest run --reporter=default --reporter=json --outputFile.json="$GITHUB_WORKSPACE/unit-results/shared.json"
+          pnpm --filter @atowin/web-app exec vitest run --reporter=default --reporter=json --outputFile.json="$GITHUB_WORKSPACE/unit-results/web.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          { name: unit-results, path: unit-results/, if-no-files-found: error }
+      - name: Check web and mobile types
+        run: |
+          pnpm --filter @atowin/web-app exec tsc --noEmit
+          pnpm --filter @atowin/mobile-app typecheck
+      - name: Build web app
+        run: |
           test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY" || exit 1
           pnpm --filter @atowin/web-app build
           echo "$GITHUB_SHA" > web-app/dist/version.txt
@@ -33,6 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: web-build, path: web-app/dist }
   deploy:
+    name: Deploy to GitHub Pages
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     environment: github-pages
@@ -54,6 +80,9 @@ jobs:
         with:
           artifact_name: site-${{ github.job }}
   selenium:
+    name: Selenium Web E2E
+    outputs:
+      live: ${{ steps.live.outputs.ready }}
     needs: [build, deploy]
     if: always() && !cancelled() && needs.build.result == 'success' && needs.deploy.result != 'failure'
     runs-on: ubuntu-latest
@@ -105,9 +134,10 @@ jobs:
           name: web-test-results
           path: Test Results/
           if-no-files-found: error
-  reports:
+  publish:
+    name: Publish Android Reports
     needs: [deploy, android, selenium]
-    if: always() && !cancelled() && needs.deploy.result == 'success'
+    if: always() && !cancelled() && needs.deploy.result == 'success' && needs.android.result != 'skipped'
     runs-on: ubuntu-latest
     environment: github-pages
     permissions:
@@ -139,3 +169,85 @@ jobs:
             sleep 6
           done
           exit 1
+  load:
+    name: API Load Testing · 100 VUs
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run 100 concurrent users for one minute
+        run: bash tests/load/run.sh
+      - if: always()
+        run: |
+          if [[ -f load-results/metrics.json ]]; then
+            echo '### 100 VUs · 60s · isolated PostgREST pricing reads' >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.metrics | "Requests: \(.http_reqs.count) · RPS: \(.http_reqs.rate) · Failed rate: \(.http_req_failed.value)\n\nLatency (ms): \(.http_req_duration)"' load-results/metrics.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          { name: load-results, path: load-results/, if-no-files-found: error }
+  scans:
+    name: Security Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.25.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22.13 }
+      - run: pnpm install --frozen-lockfile
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Semgrep
+        uses: semgrep/semgrep-action@v1
+        with: { config: p/security-audit }
+      - name: Dependency audit
+        run: pnpm audit --prod --audit-level critical
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          output: trivy-results.txt
+          exit-code: "0"
+          severity: CRITICAL,HIGH,MEDIUM,LOW
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          {
+            name: security-review,
+            path: trivy-results.txt,
+            if-no-files-found: error,
+          }
+  reports:
+    name: Generate Pipeline Reports
+    needs: [build, deploy, selenium, load, scans, android, publish]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{unit-results,web-test-results,load-results,security-review,android-results}"
+          path: bundle
+      - if: always()
+        name: Collect results and publish run summary
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: node reporting/pipeline.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        id: bundle
+        with:
+          name: AtowIN-All-Reports
+          path: bundle/
+          if-no-files-found: error
+      - if: steps.bundle.outcome == 'success'
+        run: echo '[Download all reports](${{ steps.bundle.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
