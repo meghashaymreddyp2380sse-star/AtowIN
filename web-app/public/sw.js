@@ -1,43 +1,37 @@
-const CACHE = "atowin-shell-v1";
-const SHELL = [
-  "/",
-  "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-];
+const base = self.registration.scope;
+const cacheName = "atowin-shell-v2-" + base;
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
-  self.skipWaiting();
-});
-self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
-        ),
+      .open(cacheName)
+      .then((cache) =>
+        cache.addAll([
+          base,
+          ...[
+            "manifest.webmanifest",
+            "icons/icon-192.png",
+            "icons/icon-512.png",
+          ].map((p) => new URL(p, base).href),
+        ]),
       ),
   );
-  self.clients.claim();
+  self.skipWaiting();
 });
+self.addEventListener("activate", (event) =>
+  event.waitUntil(self.clients.claim()),
+);
 self.addEventListener("fetch", (event) => {
+  const { request } = event;
   if (
-    event.request.method !== "GET" ||
-    new URL(event.request.url).origin !== self.location.origin
+    request.method !== "GET" ||
+    request.mode !== "navigate" ||
+    !request.url.startsWith(base) ||
+    request.url.startsWith(base + "reports/")
   )
     return;
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok)
-            caches
-              .open(CACHE)
-              .then((cache) => cache.put("/", response.clone()));
-          return response;
-        })
-        .catch(() => caches.match("/")),
-    );
-  }
+  event.respondWith(
+    fetch(request).catch(async () =>
+      (await caches.open(cacheName)).match(base),
+    ),
+  );
 });

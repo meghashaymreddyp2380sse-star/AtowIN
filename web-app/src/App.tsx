@@ -936,7 +936,7 @@ function AccountSwitch() {
         if (!supabase) return;
         const { error } = await supabase.auth.signOut({ scope: "local" });
         if (error) setFailed(true);
-        else window.location.replace("/login");
+        else window.location.replace(import.meta.env.BASE_URL + "login");
       }}
     >
       {failed ? "Retry sign out" : "Sign out"}

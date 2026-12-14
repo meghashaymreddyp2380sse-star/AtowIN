@@ -1,4 +1,10 @@
+import { record } from "../../../reporting/evidence.js";
 export const config = {
+  afterTest: async (test, context, { passed, error }) => {
+    await record(test.title, passed ? "passed" : "failed", error, () =>
+      browser.takeScreenshot(),
+    );
+  },
   runner: "local",
   specs: ["../specs/**/*.spec.js"],
   maxInstances: 1,

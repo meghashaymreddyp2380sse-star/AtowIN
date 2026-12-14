@@ -1,41 +1,21 @@
-name: Load Test
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-permissions:
-  contents: read
+name: Isolated pricing baseline
+on: [push, workflow_dispatch]
+permissions: { contents: read }
 jobs:
-  k6:
+  load:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: grafana/setup-k6-action@v1
-      - name: Guard test project inputs
-        id: credentials
-        env:
-          SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-          SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
+      - name: Run 100 concurrent users for one minute
+        run: bash tests/load/run.sh
+      - if: always()
         run: |
-          if [ -z "$SUPABASE_TEST_URL" ] || [ -z "$SUPABASE_TEST_ANON_KEY" ]; then
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "Load test skipped: test-project secrets are not configured." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "available=true" >> "$GITHUB_OUTPUT"
+          if [[ -f load-results/metrics.json ]]; then
+            echo '### 100 VUs · 60s · isolated PostgREST pricing reads' >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.metrics | "Requests: \(.http_reqs.count) · RPS: \(.http_reqs.rate) · Failed rate: \(.http_req_failed.value)\n\nLatency (ms): \(.http_req_duration)"' load-results/metrics.json >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Run 100 VU baseline
-        if: steps.credentials.outputs.available == 'true'
-        env:
-          SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-          SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
-          LOAD_VUS: "100"
-          LOAD_DURATION: 1m
-        run: k6 run --summary-export=load-summary.json tests/load/scripts/baseline.js
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          {
-            name: load-results,
-            path: load-summary.json,
-            if-no-files-found: ignore,
-          }
+          { name: load-results, path: load-results/, if-no-files-found: error }

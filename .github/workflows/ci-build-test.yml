@@ -13,6 +13,9 @@ jobs:
         with: { node-version: 22.13 }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @atowin/shared test
+      - run: pnpm --filter @atowin/web-app test
+      - run: pnpm --filter @atowin/web-app exec tsc --noEmit
+      - run: pnpm --filter @atowin/mobile-app typecheck
       - run: pnpm --filter @atowin/web-app build
       - name: Job summary
         if: always()

@@ -5,6 +5,14 @@ export class LandingPage {
   }
   async open(path = "/") {
     await this.driver.get(`${this.baseUrl}${path}`);
+    await this.driver.wait(
+      async () =>
+        (await this.driver.findElements({ css: "#root > *" })).length > 0,
+      15000,
+    );
+  }
+  async control(id) {
+    return this.driver.findElement({ css: `[data-testid="${id}"]` });
   }
   async title() {
     return this.driver.getTitle();

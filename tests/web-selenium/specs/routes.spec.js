@@ -1,7 +1,8 @@
 import { Builder } from "selenium-webdriver";
 import chrome from "selenium-webdriver/chrome.js";
 import { strict as assert } from "node:assert";
-import { after, before, describe, it } from "mocha";
+import { after, afterEach, before, describe, it } from "mocha";
+import { record } from "../../../reporting/evidence.js";
 import { config } from "../config/env.js";
 import { LandingPage } from "../pages/landing.page.js";
 const routes = [
@@ -69,31 +70,93 @@ before(async () => {
     .build();
   page = new LandingPage(driver, config.baseUrl);
 });
+afterEach(async function () {
+  const test = this.currentTest;
+  await record(test.fullTitle(), test.state, test.err, () =>
+    driver.takeScreenshot(),
+  );
+});
 after(async () => {
   if (driver) await driver.quit();
 });
-describe("deployed web routes", () => {
-  it("WEB-FUNC-001 landing exposes the primary roadside action", async () => {
-    await page.open("/");
-    assert.equal(await page.hasHelpAction(), true);
-  });
-  for (const [id, path, expected] of routes) {
-    it(`${id} renders the mapped route`, async () => {
-      await page.open(path);
-      await driver.wait(
-        async () =>
-          (await page.bodyText())
-            .toLowerCase()
-            .includes(expected.toLowerCase()),
-        5000,
-        path + " missing " + expected,
-      );
-      const body = await page.bodyText();
-      assert.ok(body.length > 20, `${path} rendered blank`);
-      assert.ok(
-        body.toLowerCase().includes(expected.toLowerCase()),
-        `${path} missing: ${expected}`,
-      );
+for (const [layout, width, height] of [
+  ["desktop", 1440, 950],
+  ["phone", 390, 844],
+]) {
+  describe(layout, () => {
+    before(async () => {
+      await driver.sendDevToolsCommand("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: layout === "phone",
+      });
     });
-  }
-});
+    for (const service of ["tow", "fuel"]) {
+      it(
+        "selects " + service + " and opens the correct sign-in gate",
+        async () => {
+          await page.open("/");
+          await (await page.control("service-" + service)).click();
+          assert.equal(
+            await (
+              await page.control("service-" + service)
+            ).getAttribute("aria-pressed"),
+            "true",
+          );
+          await (await page.control("get-help-now")).click();
+          await driver.wait(
+            async () =>
+              (await page.bodyText()).includes(
+                "Sign in with Google to continue",
+              ),
+            8000,
+          );
+          assert.equal(
+            await driver.getCurrentUrl(),
+            config.baseUrl + "/app/" + service,
+          );
+        },
+      );
+    }
+    it("offers accessible Google login", async () => {
+      await page.open("/login");
+      const button = await page.control("google-sign-in");
+      assert.equal(
+        await button.getAttribute("aria-label"),
+        "Continue with Google",
+      );
+      assert.ok(await button.isEnabled());
+    });
+    it("WEB-FUNC-001 landing exposes the primary roadside action", async () => {
+      await page.open("/");
+      assert.equal(await page.hasHelpAction(), true);
+    });
+    for (const [id, path, expected] of routes) {
+      it(`${id} renders the mapped route`, async () => {
+        await page.open(path);
+        await driver.wait(
+          async () =>
+            (await page.bodyText())
+              .toLowerCase()
+              .includes(expected.toLowerCase()),
+          5000,
+          path + " missing " + expected,
+        );
+        const body = await page.bodyText();
+        assert.equal(
+          await driver.executeScript("return window.innerWidth"),
+          width,
+        );
+        assert.ok(
+          (await driver.getCurrentUrl()).startsWith(config.baseUrl + "/"),
+        );
+        assert.ok(body.length > 20, `${path} rendered blank`);
+        assert.ok(
+          body.toLowerCase().includes(expected.toLowerCase()),
+          `${path} missing: ${expected}`,
+        );
+      });
+    }
+  });
+}

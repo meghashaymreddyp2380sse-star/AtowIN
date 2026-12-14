@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-14 by Codex
 
+Phase 7 verification in progress on `meghashaymreddyp2380sse-star/AtowIN`. Pages is configured for Actions. New suites cover live signed-out desktop and phone routes, Android startup and service selection, and an isolated 100 VU PostgREST pricing baseline. Check Actions for run evidence.
+
 Prepared the public source handoff for `meghashaymreddyp2380sse-star/AtowIN`. The snapshot includes the web and mobile projects, shared code, backend, tests, workflows and documentation. Local credentials, generated builds and review archives are excluded. Deployment and app testing are separate from this handoff.
 
 ## Resume here
