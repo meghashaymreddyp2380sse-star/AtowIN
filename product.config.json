@@ -1,0 +1,8 @@
+{
+  "name": "AtowIN",
+  "city": "Chennai",
+  "currency": "INR",
+  "countryCode": "+91",
+  "enableFuelDelivery": true,
+  "enableSwiggy": false
+}

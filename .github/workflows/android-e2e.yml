@@ -1,0 +1,46 @@
+name: Android Appium E2E
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  android-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.25.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22.13 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Android project and build APK
+        working-directory: mobile-app
+        run: pnpm exec expo prebuild --platform android --non-interactive && cd android && ./gradlew assembleDebug
+      - name: Appium on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: |
+            export APK_PATH="$GITHUB_WORKSPACE/mobile-app/android/app/build/outputs/apk/debug/app-debug.apk"
+            export ANDROID_DEVICE_NAME="emulator-5554"
+            pnpm --filter @atowin/mobile-appium exec appium driver install uiautomator2
+            pnpm --filter @atowin/mobile-appium exec appium server --address 127.0.0.1 --port 4723 > /tmp/appium.log 2>&1 &
+            for i in $(seq 1 30); do curl -sf http://127.0.0.1:4723/status && break || sleep 2; done
+            adb install "$APK_PATH"
+            pnpm --filter @atowin/mobile-appium test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          {
+            name: android-results,
+            path: "Test Results/**",
+            if-no-files-found: ignore,
+          }
+      - name: Job summary
+        if: always()
+        run: |
+          echo '# Android Appium summary' >> "$GITHUB_STEP_SUMMARY"
+          echo "Status: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Android APK and Appium UI checks were requested.' >> "$GITHUB_STEP_SUMMARY"

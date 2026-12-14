@@ -1,0 +1,22 @@
+name: CI Build and Unit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.25.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22.13 }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @atowin/shared test
+      - run: pnpm --filter @atowin/web-app build
+      - name: Job summary
+        if: always()
+        run: |
+          echo '# CI build summary' >> "$GITHUB_STEP_SUMMARY"
+          echo "Status: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Shared tests and web production build were requested.' >> "$GITHUB_STEP_SUMMARY"

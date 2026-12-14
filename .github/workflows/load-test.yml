@@ -1,0 +1,41 @@
+name: Load Test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Guard test project inputs
+        id: credentials
+        env:
+          SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
+          SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_TEST_URL" ] || [ -z "$SUPABASE_TEST_ANON_KEY" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Load test skipped: test-project secrets are not configured." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run 100 VU baseline
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
+          SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
+          LOAD_VUS: "100"
+          LOAD_DURATION: 1m
+        run: k6 run --summary-export=load-summary.json tests/load/scripts/baseline.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          {
+            name: load-results,
+            path: load-summary.json,
+            if-no-files-found: ignore,
+          }

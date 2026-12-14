@@ -1,0 +1,10 @@
+# Local Supabase CLI configuration (project IDs are placeholders until provisioned).
+project_id = "atowin-local"
+
+[db]
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = []

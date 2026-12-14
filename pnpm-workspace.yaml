@@ -1,0 +1,17 @@
+packages:
+  - "web-app"
+  - "mobile-app"
+  - "packages/*"
+  - "tests/web-selenium"
+  - "tests/mobile-appium"
+  - "reporting"
+allowBuilds:
+  appium: true
+  esbuild: true
+  edgedriver: false
+  geckodriver: false
+  sharp: false
+  "@parcel/watcher": true
+overrides:
+  serialize-javascript: ">=7.0.3"
+  unzipper: ">=0.12.5"

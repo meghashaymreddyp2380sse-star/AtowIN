@@ -1,0 +1,17 @@
+{
+  "name": "@atowin/mobile-appium",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "wdio run config/wdio.conf.js"
+  },
+  "devDependencies": {
+    "@wdio/cli": "^9.5.5",
+    "@wdio/local-runner": "^9.5.5",
+    "@wdio/mocha-framework": "^9.5.5",
+    "@wdio/spec-reporter": "^9.5.5",
+    "appium": "^2.12.1",
+    "appium-uiautomator2-driver": "^4.2.3",
+    "webdriverio": "^9.5.5"
+  }
+}

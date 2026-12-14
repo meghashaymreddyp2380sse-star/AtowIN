@@ -1,0 +1,2 @@
+-- Seed data is intentionally empty until deterministic test users and Auth fixture
+-- provisioning are defined. Never insert production accounts here.

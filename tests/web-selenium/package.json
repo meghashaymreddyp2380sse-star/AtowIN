@@ -1,0 +1,13 @@
+{
+  "name": "@atowin/web-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "mocha --timeout 20000 specs/**/*.spec.js",
+    "site-map": "node scripts/capture-site-map.mjs"
+  },
+  "dependencies": {
+    "mocha": "^11.0.1",
+    "selenium-webdriver": "^4.27.0"
+  }
+}

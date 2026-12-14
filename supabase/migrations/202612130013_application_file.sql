@@ -1,0 +1,3 @@
+create or replace function public.check_application_file() returns trigger language plpgsql security definer set search_path='' as $$ begin
+ if not exists(select 1 from storage.objects where bucket_id='kyc-documents' and name=new.vehicle_info->>'document_path' and owner_id=new.user_id::text and lower(storage.extension(name)) in ('png','jpg','jpeg','pdf') and (metadata->>'size')::bigint between 1 and 10485760) then raise exception 'Upload a valid verification document first'; end if; return new; end; $$;
+create trigger require_application_file before insert on public.provider_profiles for each row execute function public.check_application_file();

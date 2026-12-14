@@ -1,0 +1,21 @@
+node_modules/
+.pnpm-store/
+dist/
+.expo/
+android/.gradle/
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+Test Results/**
+Vulnerability Test Results/**
+coverage/
+playwright-report/
+.DS_Store
+
+/mobile-app/android/
+/mobile-app/ios/
+
+/supabase/.temp/
+

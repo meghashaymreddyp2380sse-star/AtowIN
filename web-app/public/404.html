@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AtowIN</title>
+    <script>
+      (function () {
+        var p = location.pathname;
+        var base = "/" + p.split("/").filter(Boolean)[0] + "/";
+        sessionStorage.setItem(
+          "atowin-redirect",
+          p + location.search + location.hash,
+        );
+        location.replace(base);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "AtowIN",
+    "slug": "atowin",
+    "scheme": "atowin",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": { "package": "in.atowin.app", "versionCode": 1 },
+    "plugins": ["expo-router"]
+  }
+}

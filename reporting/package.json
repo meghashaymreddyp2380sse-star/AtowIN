@@ -1,0 +1,14 @@
+{
+  "name": "@atowin/reporting",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "status": "node deployable-status.js",
+    "html": "node html-report.js",
+    "summary": "node summary-md.js",
+    "excel": "node excel-report.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}
